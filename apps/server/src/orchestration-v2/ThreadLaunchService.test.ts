@@ -393,6 +393,71 @@ function launchInput(input: {
   };
 }
 
+it.effect("commits the Jev selection to the thread and first run once", () => {
+  const harness = makeHarness({
+    adapters: [adapter, claudeAdapter],
+    providers: [
+      {
+        instanceId: claudeModelSelection.instanceId,
+        driver: claudeAdapter.driver,
+        enabled: true,
+        installed: true,
+        status: "ready",
+        version: null,
+        checkedAt: "2026-11-28T12:00:00.000Z",
+        auth: { status: "authenticated" },
+        models: [
+          {
+            slug: claudeModelSelection.model,
+            name: "Claude Opus",
+            isCustom: false,
+            capabilities: null,
+          },
+        ],
+        skills: [],
+        slashCommands: [],
+      },
+    ],
+  });
+  return Effect.gen(function* () {
+    vi.stubEnv("T3CODE_JEV_ROUTING", "1");
+    vi.stubEnv("TYPESAFE_API_KEY", "test-key");
+    vi.stubEnv("TYPESAFE_BASE_URL", "https://example.test");
+    const fetcher = vi.fn(async () =>
+      Response.json({ answers: { route: { type: "choice", choice: "model_1" } } }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const launches = yield* ThreadLaunch.ThreadLaunchService;
+    const input = {
+      ...launchInput({ command: "command:jev", thread: "thread:jev", message: "Fix one typo" }),
+      routeModel: true as const,
+    };
+    const launched = yield* launches.launch(input);
+    const retried = yield* launches.launch(input);
+    assert.deepEqual(launched.projection.thread.modelSelection, claudeModelSelection);
+    assert.deepEqual(launched.projection.runs[0]?.modelSelection, claudeModelSelection);
+    assert.deepEqual(retried.projection.thread.modelSelection, claudeModelSelection);
+    assert.isTrue(retried.resumed);
+    const explicit = yield* launches.launch(
+      launchInput({
+        command: "command:explicit",
+        thread: "thread:explicit",
+        message: "Fix one typo",
+      }),
+    );
+    assert.deepEqual(explicit.projection.thread.modelSelection, modelSelection);
+    assert.equal(fetcher.mock.calls.length, 1);
+  }).pipe(
+    Effect.ensuring(
+      Effect.sync(() => {
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
+      }),
+    ),
+    Effect.provide(harness.layer),
+  );
+});
+
 const forkSideChat = (
   threads: ThreadManagement.ThreadManagementService["Service"],
   sourceThreadId: ThreadId,

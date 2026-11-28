@@ -45,6 +45,7 @@ const QueuedThreadCreationSchema = Schema.Struct({
   workspaceMode: Schema.Literals(["local", "worktree"]),
   branch: Schema.NullOr(Schema.String),
   worktreePath: Schema.NullOr(Schema.String),
+  routeModel: Schema.optionalKey(Schema.Literal(true)),
   startFromOrigin: Schema.optional(Schema.Boolean),
   pullRequestReference: Schema.optional(Schema.String),
   repositories: Schema.optional(Schema.Array(Schema.String)),
@@ -81,6 +82,7 @@ export interface QueuedThreadCreation {
   readonly workspaceMode: "local" | "worktree";
   readonly branch: string | null;
   readonly worktreePath: string | null;
+  readonly routeModel?: true;
   readonly startFromOrigin?: boolean;
   readonly pullRequestReference?: string;
   /** Tracked repositories the new worktree takes, by path; absent leaves the choice to the server. */

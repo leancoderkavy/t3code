@@ -1475,6 +1475,10 @@ export function useComposerSend(input: ComposerSendInput) {
       ? scopeThreadRef(environmentId, threadIdForSend)
       : null;
     // Keep new-thread flows from reusing this draft while attachments and worktree setup settle.
+    const routeModel =
+      isLocalDraftThread &&
+      useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)
+        ?.modelSelectionExplicit !== true;
     if (sentDraftThreadRef) markPromotedDraftThreadByRef(sentDraftThreadRef);
     clearComposerDraftContent(composerDraftTarget);
     // The prompt ref and cursor belong to the thread on screen, which may no longer be this one.
@@ -1602,6 +1606,7 @@ export function useComposerSend(input: ComposerSendInput) {
             }),
           },
           modelSelection: ctxSelectedModelSelection,
+          ...(routeModel ? { routeModel: true } : {}),
           titleSeed: title,
           runtimeMode,
           interactionMode: DEFAULT_INTERACTION_MODE,

@@ -478,6 +478,11 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
           ...(input.generateTitle === undefined ? {} : { generateTitle: input.generateTitle }),
           ...(input.generateTitle === true ? {} : { titleRenamed: true }),
           modelSelection,
+          ...(caller === undefined &&
+          validatedModelSelection === undefined &&
+          launchedModel === undefined
+            ? { routeModel: true }
+            : {}),
           runtimeMode: startedRuntimeMode,
           interactionMode,
           workspaceStrategy: strategy ?? { type: "root" },

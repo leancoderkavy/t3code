@@ -98,6 +98,14 @@ Open **Settings → Providers** (web or desktop), select the environment, and en
 - **Updates**: Click **Update now** on outdated provider cards (supports Homebrew, mise `latest`, npm/pnpm/Yarn/Bun/Volta/Vite+, or the CLI's own updater; update Nix, Chocolatey, or pinned mise installs manually).
 - **Multiple instances**: Add extra provider instances for separate accounts, API keys, or custom endpoints (mark secret env vars as sensitive).
 
+### Jev model routing
+
+Set `T3CODE_JEV_ROUTING=1` and `TYPESAFE_API_KEY` in the fork's server environment. For the desktop build, launch it from a terminal with those variables exported. The default endpoint is OpenRouter. You can set `TYPESAFE_BASE_URL` to another trusted HTTPS TypeSafe API base URL and `JEV_MODEL` to override `jev-latest`.
+
+For new tasks using a default model, the server sends Jev up to 4,000 characters of the first prompt, eligible model names, and available usage percentages. It considers enabled, authenticated Claude, Codex, Cursor, and Antigravity instances on the host that starts the thread. Missing quota data is treated as unknown. Explicit model picks and existing threads keep their selections. If Jev is unavailable, the launch uses its normal selection.
+
+Enable and sign in to the Cursor provider in T3 Code Settings to make Cursor models eligible for routing.
+
 ### Provider check timeouts
 
 If a working CLI times out during T3 Code's readiness check, increase its probe deadline (in milliseconds) in the server's environment (or systemd override / `service.env`) and restart:

@@ -2274,6 +2274,7 @@ export const layerWsRpc = (
                             ? {}
                             : { generateTitle: input.generateTitle }),
                           modelSelection: input.modelSelection,
+                          ...(input.routeModel ? { routeModel: true } : {}),
                           runtimeMode: input.runtimeMode,
                           interactionMode: input.interactionMode,
                           workspaceStrategy: input.workspaceStrategy,

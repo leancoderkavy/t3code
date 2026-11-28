@@ -71,6 +71,7 @@ import { DispatchModeLimit } from "./DispatchModeLimit.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
 import { isWithinRoot } from "../workspace/KnownWorkspaces.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
+import { jevRoutingConfigured, routeModelWithJev } from "./jevModelRouting.ts";
 
 // The agent waits for its branch name; a rate-limited provider would hold it for minutes.
 const BRANCH_NAME_TIMEOUT = "20 seconds";
@@ -111,6 +112,7 @@ export interface ThreadLaunchInput {
   /** The caller chose `title`, so a first message keeps it. */
   readonly titleRenamed?: boolean;
   readonly modelSelection: ModelSelection;
+  readonly routeModel?: true;
   readonly runtimeMode: RuntimeMode;
   readonly interactionMode: ProviderInteractionMode;
   readonly workspaceStrategy: ThreadLaunchWorkspaceStrategy;
@@ -1472,10 +1474,29 @@ const make = Effect.gen(function* () {
       }
 
       const launchReceipt = yield* readReceipt(input, input.commandId);
+      const task = input.initialMessage?.text;
+      const modelSelection =
+        input.routeModel &&
+        !input.reuseExistingThread &&
+        !input.importedNativeThread &&
+        Option.isNone(launchReceipt) &&
+        task?.trim() &&
+        jevRoutingConfigured()
+          ? yield* routeModelWithJev({
+              task,
+              fallback: input.modelSelection,
+              projectId: input.projectId,
+              providers: yield* providerRegistry.getProviders,
+              settings: yield* serverSettings.getSettings.pipe(Effect.orDie),
+              runtimeMode: input.runtimeMode,
+              interactionMode: input.interactionMode,
+              now: yield* Clock.currentTimeMillis,
+            })
+          : input.modelSelection;
       yield* threads.assertProviderInstanceEnabled({
         projectId: input.projectId,
         commandId: input.commandId,
-        instanceId: input.modelSelection.instanceId,
+        instanceId: modelSelection.instanceId,
       });
       return yield* Effect.gen(function* () {
         // Recover ids from accepted launch receipts before allocating; retries have no client id and new ids collide with receipts.
@@ -1572,7 +1593,7 @@ const make = Effect.gen(function* () {
                 projectId: input.projectId,
                 title: input.title,
                 ...(input.titleRenamed === true ? { titleRenamed: true } : {}),
-                modelSelection: input.modelSelection,
+                modelSelection,
                 runtimeMode: input.runtimeMode,
                 interactionMode: input.interactionMode,
                 branch: initialBranch,
@@ -1626,7 +1647,10 @@ const make = Effect.gen(function* () {
                 type: "message.dispatch",
                 commandId: messageCommandId,
                 threadId,
-                modelSelection: input.modelSelection,
+                modelSelection:
+                  input.routeModel && !input.reuseExistingThread
+                    ? committedThread.modelSelection
+                    : modelSelection,
                 dispatchMode: { type: "defer_start", workspaceStrategy },
                 createdBy: input.createdBy,
                 creationSource: input.creationSource,
